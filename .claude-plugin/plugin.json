@@ -1,0 +1,10 @@
+{
+  "name": "power-mode",
+  "description": "Power Mode for Claude Code — GPU-accelerated particle explosions, combo counter, screen shake, and fire effects while you code",
+  "version": "0.1.0",
+  "author": {
+    "name": "claude-plugin-power-mode contributors"
+  },
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json"
+}
