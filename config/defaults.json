@@ -1,0 +1,63 @@
+{
+  "engine": {
+    "fps": 60
+  },
+  "particles": {
+    "preset": "rightburst",
+    "count": [15, 30],
+    "lifetime": [0.8, 1.5],
+    "speed": [150, 400],
+    "gravity": -80,
+    "drag": 0.95,
+    "spread": 1.2,
+    "glow": true,
+    "bloom_radius": 8.0,
+    "bloom_intensity": 0.6,
+    "additive_blend": true
+  },
+  "combo": {
+    "enabled": true,
+    "position": "top-right",
+    "timeout": 3.0,
+    "thresholds": [10, 25, 50, 100, 200],
+    "level_colors": [
+      [0.0, 1.0, 0.5, 1.0],
+      [0.0, 0.9, 1.0, 1.0],
+      [1.0, 0.2, 0.6, 1.0],
+      [0.6, 0.2, 1.0, 1.0],
+      [1.0, 0.1, 0.1, 1.0]
+    ],
+    "exclamations": [
+      "NICE!", "GREAT!", "AWESOME!", "INCREDIBLE!",
+      "UNSTOPPABLE!", "GODLIKE!", "LEGENDARY!", "BEYOND!"
+    ],
+    "exclamation_interval": 10,
+    "glow_enabled": true,
+    "scale_pop": true
+  },
+  "shake": {
+    "enabled": true,
+    "min_combo_level": 2,
+    "base_magnitude": 3.0,
+    "magnitude_per_level": 2.0,
+    "duration": 0.15,
+    "damping": 0.7,
+    "motion_blur": true,
+    "bloom_flash": true
+  },
+  "fire_wall": {
+    "enabled": true,
+    "min_combo_level": 3,
+    "max_height_fraction": 0.25,
+    "layers": ["ember", "flame", "smoke"],
+    "turbulence_strength": 50.0,
+    "color_gradient": [
+      [1.0, 0.1, 0.0, 1.0],
+      [1.0, 0.4, 0.0, 1.0],
+      [1.0, 0.7, 0.0, 1.0],
+      [1.0, 0.9, 0.3, 1.0],
+      [0.3, 0.1, 0.0, 0.5]
+    ],
+    "bloom_enabled": true
+  }
+}
