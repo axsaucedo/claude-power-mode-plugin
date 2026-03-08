@@ -1,1 +1,17 @@
 neovim-power-mode
+
+# Swift build artifacts
+native/macos/.build/
+native/macos/.swiftpm/
+native/macos/Package.resolved
+
+# macOS
+.DS_Store
+*.xcodeproj
+*.xcworkspace
+
+# Runtime artifacts
+/tmp/claude-power-mode*
+
+# Debug logs
+*.log
