@@ -59,6 +59,7 @@ struct PowerModeConfig: Codable {
         var enabled: Bool
         var position: String
         var timeout: Double
+        var hudLingerDuration: Double
         var thresholds: [Int]
         var levelColors: [[Double]]
         var exclamations: [String]
@@ -70,6 +71,7 @@ struct PowerModeConfig: Codable {
             enabled: true,
             position: "top-right",
             timeout: 3.0,
+            hudLingerDuration: 2.0,
             thresholds: [10, 25, 50, 100, 200],
             levelColors: [
                 [0.0, 1.0, 0.5, 1.0],
@@ -89,6 +91,7 @@ struct PowerModeConfig: Codable {
 
         enum CodingKeys: String, CodingKey {
             case enabled, position, timeout, thresholds
+            case hudLingerDuration = "hud_linger_duration"
             case levelColors = "level_colors"
             case exclamations
             case exclamationInterval = "exclamation_interval"

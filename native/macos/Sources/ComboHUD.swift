@@ -18,6 +18,7 @@ class ComboHUD {
     private let hudWidth: CGFloat = 160
     private let hudHeight: CGFloat = 100
     private var currentLevel: Int = 0
+    private var hideWorkItem: DispatchWorkItem?
 
     init(layers: [CALayer], sceneSize: CGSize, config: PowerModeConfig.ComboConfig) {
         self.layers = layers
@@ -142,6 +143,10 @@ class ComboHUD {
             return
         }
 
+        // Cancel any pending delayed hide from a previous reset
+        hideWorkItem?.cancel()
+        hideWorkItem = nil
+
         // Fade in if hidden
         let currentOpacity = containerLayers.first?.opacity ?? 0
         if currentOpacity < 0.5 {
@@ -256,8 +261,18 @@ class ComboHUD {
         for streakText in streakTextLayers {
             streakText.string = "0"
         }
-        animateContainerOpacity(to: 0, duration: 0.5)
         currentLevel = 0
+
+        // Cancel any existing pending hide
+        hideWorkItem?.cancel()
+
+        // Schedule delayed fade-out so the HUD lingers after combo ends
+        let workItem = DispatchWorkItem { [weak self] in
+            self?.animateContainerOpacity(to: 0, duration: 0.5)
+            self?.hideWorkItem = nil
+        }
+        hideWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + config.hudLingerDuration, execute: workItem)
     }
 
     func updateProgressBar(fraction: Double) {
