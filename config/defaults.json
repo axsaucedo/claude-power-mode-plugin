@@ -34,7 +34,7 @@
     "exclamation_interval": 10,
     "glow_enabled": true,
     "scale_pop": true,
-    "hud_linger_duration": 2.0
+    "combo_box_disappear_seconds": 2.0
   },
   "shake": {
     "enabled": true,

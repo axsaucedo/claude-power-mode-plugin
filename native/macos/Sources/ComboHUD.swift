@@ -272,7 +272,7 @@ class ComboHUD {
             self?.hideWorkItem = nil
         }
         hideWorkItem = workItem
-        DispatchQueue.main.asyncAfter(deadline: .now() + config.hudLingerDuration, execute: workItem)
+        DispatchQueue.main.asyncAfter(deadline: .now() + config.comboBoxDisappearSeconds, execute: workItem)
     }
 
     func updateProgressBar(fraction: Double) {
