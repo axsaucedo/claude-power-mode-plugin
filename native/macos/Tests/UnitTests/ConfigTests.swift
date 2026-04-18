@@ -24,6 +24,7 @@ final class ConfigTests: XCTestCase {
     func testDefaultComboConfig() {
         let config = PowerModeConfig.ComboConfig.defaults
         XCTAssertEqual(config.timeout, 3.0)
+        XCTAssertEqual(config.comboBoxDisappearSeconds, 2.0)
         XCTAssertEqual(config.thresholds, [10, 25, 50, 100, 200])
         XCTAssertEqual(config.levelColors.count, 5)
         XCTAssertEqual(config.exclamations.count, 8)
@@ -66,7 +67,7 @@ final class ConfigTests: XCTestCase {
         {
             "engine": {"fps": 30},
             "particles": {"preset":"stars","count":[5,10],"lifetime":[0.2,0.5],"speed":[50,150],"gravity":-100,"drag":0.9,"spread":1.0,"glow":true,"bloom_radius":4.0,"bloom_intensity":0.3,"additive_blend":false},
-            "combo": {"enabled":false,"position":"top-left","timeout":2.0,"thresholds":[5],"level_colors":[[1,0,0,1]],"exclamations":["WOW!"],"exclamation_interval":5,"glow_enabled":false,"scale_pop":false},
+            "combo": {"enabled":false,"position":"top-left","timeout":2.0,"combo_box_disappear_seconds":1.5,"thresholds":[5],"level_colors":[[1,0,0,1]],"exclamations":["WOW!"],"exclamation_interval":5,"glow_enabled":false,"scale_pop":false},
             "shake": {"enabled":false,"min_combo_level":1,"base_magnitude":1.0,"magnitude_per_level":1.0,"duration":0.1,"damping":0.5,"motion_blur":false,"bloom_flash":false},
             "fire_wall": {"enabled":false,"min_combo_level":1,"max_height_fraction":0.1,"layers":["ember"],"turbulence_strength":10.0,"color_gradient":[[1,0,0,1]],"bloom_enabled":false}
         }
@@ -76,8 +77,23 @@ final class ConfigTests: XCTestCase {
         XCTAssertEqual(config.engine.fps, 30)
         XCTAssertEqual(config.particles.preset, "stars")
         XCTAssertFalse(config.combo.enabled)
+        XCTAssertEqual(config.combo.comboBoxDisappearSeconds, 1.5)
         XCTAssertFalse(config.shake.enabled)
         XCTAssertFalse(config.fireWall.enabled)
         XCTAssertEqual(config.fireWall.layers, ["ember"])
+    }
+
+    func testComboBoxDisappearSecondsRoundTrip() throws {
+        let config = PowerModeConfig.defaults
+        let data = try JSONEncoder().encode(config)
+        let decoded = try JSONDecoder().decode(PowerModeConfig.self, from: data)
+        XCTAssertEqual(decoded.combo.comboBoxDisappearSeconds, 2.0)
+
+        // Modify and re-encode
+        var modified = config
+        modified.combo.comboBoxDisappearSeconds = 5.0
+        let modData = try JSONEncoder().encode(modified)
+        let modDecoded = try JSONDecoder().decode(PowerModeConfig.self, from: modData)
+        XCTAssertEqual(modDecoded.combo.comboBoxDisappearSeconds, 5.0)
     }
 }

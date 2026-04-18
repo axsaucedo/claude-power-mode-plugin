@@ -18,6 +18,7 @@ class ComboHUD {
     private let hudWidth: CGFloat = 160
     private let hudHeight: CGFloat = 100
     private var currentLevel: Int = 0
+    private var hideWorkItem: DispatchWorkItem?
 
     init(layers: [CALayer], sceneSize: CGSize, config: PowerModeConfig.ComboConfig) {
         self.layers = layers
@@ -137,14 +138,19 @@ class ComboHUD {
     }
 
     func updateStreak(_ streak: Int) {
-        if streak == 0 {
-            animateContainerOpacity(to: 0, duration: 0.3)
-            return
-        }
+        NSLog("ComboHUD: updateStreak(%d), containers=%d", streak, containerLayers.count)
+
+        // Cancel any pending delayed hide from a previous reset
+        hideWorkItem?.cancel()
+        hideWorkItem = nil
+
+        guard streak > 0 else { return }
 
         // Fade in if hidden
-        let currentOpacity = containerLayers.first?.opacity ?? 0
-        if currentOpacity < 0.5 {
+        let presentationOpacity = containerLayers.first?.presentation()?.opacity
+            ?? containerLayers.first?.opacity ?? 0
+        NSLog("ComboHUD: presentationOpacity=%.2f", presentationOpacity)
+        if presentationOpacity < 0.5 {
             animateContainerOpacity(to: 1.0, duration: 0.2)
         }
 
@@ -253,11 +259,29 @@ class ComboHUD {
     }
 
     func reset() {
+        NSLog("ComboHUD: reset() called, will hide after %.1fs", config.comboBoxDisappearSeconds)
         for streakText in streakTextLayers {
             streakText.string = "0"
         }
-        animateContainerOpacity(to: 0, duration: 0.5)
         currentLevel = 0
+
+        // Cancel any existing pending hide
+        hideWorkItem?.cancel()
+
+        // Schedule delayed fade-out so the HUD lingers after combo ends
+        let disappearSeconds = config.comboBoxDisappearSeconds
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            NSLog("ComboHUD: disappear timer fired after %.1fs, fading out", disappearSeconds)
+            // Clear stale animations before hiding
+            for container in self.containerLayers {
+                container.removeAnimation(forKey: "opacity")
+            }
+            self.animateContainerOpacity(to: 0, duration: 0.5)
+            self.hideWorkItem = nil
+        }
+        hideWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + disappearSeconds, execute: workItem)
     }
 
     func updateProgressBar(fraction: Double) {
@@ -280,9 +304,14 @@ class ComboHUD {
     }
 
     private func animateContainerOpacity(to opacity: Float, duration: CFTimeInterval) {
+        NSLog("ComboHUD: animateContainerOpacity(to: %.1f, duration: %.2f)", opacity, duration)
         for container in containerLayers {
+            // Use presentation value for smooth mid-animation transitions
+            let currentOpacity = container.presentation()?.opacity ?? container.opacity
+            container.removeAnimation(forKey: "opacity")
+
             let anim = CABasicAnimation(keyPath: "opacity")
-            anim.fromValue = container.opacity
+            anim.fromValue = currentOpacity
             anim.toValue = opacity
             anim.duration = duration
             anim.fillMode = .forwards

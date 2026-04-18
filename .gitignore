@@ -15,3 +15,6 @@ native/macos/Package.resolved
 
 # Debug logs
 *.log
+
+# Local test harness (not committed; see tmp/ README)
+tmp/
