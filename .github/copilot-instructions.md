@@ -33,7 +33,7 @@ Claude Code hooks → scripts/trigger.sh → Unix socket IPC → native macOS ov
 - `native/macos/Sources/PowerModeApp.swift` — Entry point. Creates one `OverlayWindow` per `NSScreen`, initializes `PowerModeScene` and `IPCServer`.
 - `native/macos/Sources/PowerModeScene.swift` — Central orchestrator. Routes IPC events to effects subsystems. Owns `CVDisplayLink` for 60fps updates. Wires `ComboTracker` callbacks to `ComboHUD` and `FireWallRenderer`.
 - `native/macos/Sources/ComboTracker.swift` — Pure logic combo state machine. Tracks streak, level, timeout. Uses `onLevelChange`, `onStreakChange`, `onReset` callbacks (no UI dependency).
-- `native/macos/Sources/ComboHUD.swift` — Renders combo counter with `CATextLayer` and `CAShapeLayer`. Handles fade in/out, scale pop animations, exclamation floaters, progress bar.
+- `native/macos/Sources/ComboHUD.swift` — Renders combo counter with `CATextLayer` and `CAShapeLayer`. Handles fade in/out, scale pop animations, exclamation floaters, progress bar. Auto-hides after `comboBoxDisappearSeconds` (default 2s) when combo expires via `DispatchWorkItem`-based delayed fade-out.
 - `native/macos/Sources/ParticleEngine.swift` — `CAEmitterLayer`-based particle system with 8 presets. Max 40 active emitters. Uses 64px radial gradient texture with `.unordered` render mode.
 - `native/macos/Sources/OverlayWindow.swift` — Transparent, borderless, click-through, always-on-top `NSWindow`. One per screen.
 - `native/macos/Sources/ScreenShake.swift` — Window frame manipulation for shake effect.
@@ -58,8 +58,34 @@ Claude Code hooks → scripts/trigger.sh → Unix socket IPC → native macOS ov
 ```bash
 cd native/macos
 swift build -c release        # Build overlay binary
-swift test                     # Run 26 unit tests
+swift test                     # Run 27 unit tests
 ```
+
+### Integration Testing (tmux harness)
+
+A tmux-based integration test lives in `./tmp/` (gitignored). It verifies the combo HUD appear/disappear lifecycle end-to-end:
+
+```bash
+# Create test scripts locally:
+# - tmp/send-events.py: Sends IPC events over Unix socket
+# - tmp/test-combo-disappear.sh: Full lifecycle test
+./tmp/test-combo-disappear.sh
+```
+
+**What it tests:**
+1. Starts overlay with a dedicated test socket
+2. Sends burst of edit events (combo appears)
+3. Waits for combo timeout + disappear delay
+4. Greps `NSLog` debug traces to verify:
+   - `reset()` was called (combo timed out)
+   - Disappear timer fired (`DispatchWorkItem` executed after `comboBoxDisappearSeconds`)
+   - HUD animated to opacity 0 (fully hidden)
+
+**Key NSLog messages** (in `ComboHUD.swift`):
+- `ComboHUD: updateStreak(N)` — streak updated with count
+- `ComboHUD: reset() called, will hide after Ns` — combo expired, scheduling hide
+- `ComboHUD: disappear timer fired after Ns, fading out` — linger period elapsed
+- `ComboHUD: animateContainerOpacity(to: X, duration: Y)` — opacity transition started
 
 ### Manual Testing
 

@@ -1,6 +1,6 @@
 # 🔥 Claude Power Mode
 
-GPU-accelerated particle explosions, combo counter, screen shake, and fire effects for Claude Code — powered by Swift/SpriteKit.
+GPU-accelerated particle explosions, combo counter, screen shake, and fire effects for Claude Code — powered by Swift/Core Animation.
 
 ![macOS](https://img.shields.io/badge/platform-macOS%2013%2B-blue)
 ![Swift](https://img.shields.io/badge/Swift-5.9%2B-orange)
@@ -11,7 +11,7 @@ GPU-accelerated particle explosions, combo counter, screen shake, and fire effec
 A Claude Code plugin that renders real-time visual effects as a transparent overlay on your screen while Claude edits your code:
 
 - **🎆 Particle Explosions** — 8 GPU-accelerated presets (rightburst, stars, explosion, fountain, shockwave, emoji, disintegrate, fire) with bloom, additive blending, and physics fields
-- **🔢 Combo Counter** — Cinematic HUD tracking consecutive edits with 5 escalating levels, glow aura, scale-pop animations, and exclamation fly-ins
+- **🔢 Combo Counter** — Cinematic HUD tracking consecutive edits with 5 escalating levels, glow aura, scale-pop animations, and exclamation fly-ins. Auto-hides after inactivity.
 - **📳 Screen Shake** — Camera-based shake with damped spring return, CIMotionBlur, and bloom flash on impact
 - **🔥 Fire Wall** — Multi-layer emitter fire (ember + flame + smoke) rising from the screen bottom at high combo levels
 
@@ -20,7 +20,7 @@ Every edit Claude makes triggers particle bursts. Chain edits fast enough and th
 ## How It Works
 
 ```
-Claude Code Hook Events → Shell Script → Unix Socket → Swift/SpriteKit Overlay
+Claude Code Hook Events → Shell Script → Unix Socket → Swift/Core Animation Overlay
 ```
 
 1. Claude Code fires lifecycle hooks (`PostToolUse`, `UserPromptSubmit`, `Stop`)
@@ -104,7 +104,7 @@ Once installed as a Claude Code plugin, Power Mode activates automatically. The 
 | 4 | 100 edits | 🟣 Purple | All effects intensified |
 | 5 | 200 edits | 🔴 Red | Maximum intensity |
 
-The combo resets after 3 seconds of inactivity.
+The combo resets after 3 seconds of inactivity. The combo HUD then lingers for a configurable duration (default: 2 seconds) before fading out completely, and reappears when a new combo starts.
 
 ## Configuration
 
@@ -127,6 +127,7 @@ Edit `config/defaults.json` to customize effects:
   "combo": {
     "enabled": true,
     "timeout": 3.0,
+    "combo_box_disappear_seconds": 2.0,
     "thresholds": [10, 25, 50, 100, 200]
   },
   "shake": {
@@ -173,8 +174,8 @@ claude-plugin-power-mode/
 │   ├── Sources/
 │   │   ├── PowerModeApp.swift       # Main entry + AppDelegate
 │   │   ├── OverlayWindow.swift      # Transparent click-through NSWindow
-│   │   ├── PowerModeScene.swift     # SpriteKit scene orchestrator
-│   │   ├── ParticleEngine.swift     # SKEmitterNode management (8 presets)
+│   │   ├── PowerModeScene.swift     # Core Animation scene orchestrator
+│   │   ├── ParticleEngine.swift     # CAEmitterLayer management (8 presets)
 │   │   ├── ComboTracker.swift       # Combo state machine
 │   │   ├── ComboHUD.swift           # Animated combo counter display
 │   │   ├── ScreenShake.swift        # Camera shake + CIFilter effects
@@ -182,7 +183,7 @@ claude-plugin-power-mode/
 │   │   ├── IPCServer.swift          # Unix socket server
 │   │   └── Config.swift             # JSON configuration
 │   ├── Tests/
-│   │   └── UnitTests/              # 26 tests (combo, config, IPC)
+│   │   └── UnitTests/              # 27 tests (combo, config, IPC)
 │   └── Package.swift
 └── config/
     └── defaults.json               # Default settings
@@ -214,7 +215,7 @@ swift build -c release  # Release build
 
 ```bash
 cd native/macos
-swift test           # Run all 26 unit tests
+swift test           # Run all 27 unit tests
 ```
 
 ### Manual Testing
@@ -230,6 +231,31 @@ for i in $(seq 1 30); do
 done
 ```
 
+### Integration Test Harness (tmux)
+
+A tmux-based integration test verifies the combo box appear/disappear lifecycle. Create the test scripts locally under `./tmp/` (gitignored):
+
+```bash
+# tmp/send-events.py — Python script to send IPC events over Unix socket
+# tmp/test-combo-disappear.sh — Full lifecycle test:
+#   1. Builds the binary
+#   2. Starts the overlay with a test socket
+#   3. Sends 10 edit events (combo appears)
+#   4. Waits for combo timeout (3s) + disappear delay (2s) + fade (0.5s)
+#   5. Greps NSLog debug traces to verify:
+#      - CHECK 1: reset() was called (combo timed out)
+#      - CHECK 2: disappear timer fired (DispatchWorkItem executed)
+#      - CHECK 3: HUD animated to opacity 0 (disappeared)
+
+./tmp/test-combo-disappear.sh
+```
+
+The test relies on `NSLog` debug traces in `ComboHUD.swift`. Key log messages:
+- `ComboHUD: updateStreak(N)` — streak updated
+- `ComboHUD: reset() called, will hide after Ns` — combo expired
+- `ComboHUD: disappear timer fired after Ns, fading out` — linger period elapsed
+- `ComboHUD: animateContainerOpacity(to: 0.0, ...)` — fade-out started
+
 ## Inspired By
 
 - [neovim-power-mode](neovim-power-mode/) — The original Neovim power mode plugin in this repo (character-based floating windows)
@@ -238,13 +264,13 @@ done
 
 ## Why Native macOS?
 
-The neovim-power-mode uses 60 pooled 1×1 floating windows with ASCII characters and `winblend` transparency. We chose SpriteKit because:
+The neovim-power-mode uses 60 pooled 1×1 floating windows with ASCII characters and `winblend` transparency. We chose Core Animation because:
 
-| Feature | Neovim (Character-based) | This Plugin (SpriteKit/GPU) |
+| Feature | Neovim (Character-based) | This Plugin (Core Animation/GPU) |
 |---------|--------------------------|------------------------------|
-| Particles | ASCII chars in floating windows | SKEmitterNode with 100s of GPU particles |
+| Particles | ASCII chars in floating windows | CAEmitterLayer with 100s of GPU particles |
 | Colors | Flat highlight colors | Per-particle color ramps with HDR glow |
-| Physics | Simple linear velocity | SKFieldNode (turbulence, vortex, gravity) |
+| Physics | Simple linear velocity | CAEmitterCell with turbulence |
 | Effects | None | CIBloom, CIMotionBlur, chromatic aberration |
 | FPS | 25 (timer-based) | 60+ (display-linked) |
 | Fire | ASCII heat-buffer (█▓▒░·) | Multi-layer emitters with turbulence fields |
